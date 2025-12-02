@@ -1,38 +1,50 @@
-# Compiler to use
-CXX = g++
+# Go Makefile for low-late-dic speech recognition
 
-# Compiler flags
-# -I defines include paths, -D defines macros
-CXXFLAGS = -std=c++11 -I/usr/include/SDL2 -D_REENTRANT
+.PHONY: all build clean run test deps
 
-# Library flags
-# -l specifies the libraries to link against
-LDLIBS = -lggml -lwhisper -lSDL2
+# Default target
+all: build
 
-# If you need to specify library paths (like in your previous attempt), 
-# uncomment the line below and add your paths:
-# LDFLAGS = -L/path/to/whisper/libs -L.
+# Build the application
+build:
+	go build -o stream .
 
-# The name of the final executable
-TARGET = stream
-
-# The source files
-SRCS = stream.cpp common-sdl.cpp common.cpp
-
-# Define object files based on source files (swapping .cpp for .o)
-OBJS = $(SRCS:.cpp=.o)
-
-# The default target to build
-all: $(TARGET)
-
-# Rule to link the program
-$(TARGET): $(OBJS)
-	$(CXX) $(LDFLAGS) -o $@ $^ $(LDLIBS)
-
-# Rule to compile source files into object files
-%.o: %.cpp
-	$(CXX) $(CXXFLAGS) -c $< -o $@
-
-# Rule to clean up build artifacts
+# Clean build artifacts
 clean:
-	rm -f $(TARGET) $(OBJS)
+	go clean
+	rm -f stream
+
+# Run the application
+run: build
+	./stream
+
+# Run tests
+test:
+	go test -v ./...
+
+# Download dependencies
+deps:
+	go mod download
+	go mod tidy
+
+# Format code
+fmt:
+	go fmt ./...
+
+# Lint code
+lint:
+	golangci-lint run
+
+# Build for different platforms
+build-linux:
+	GOOS=linux GOARCH=amd64 go build -o stream-linux .
+
+build-windows:
+	GOOS=windows GOARCH=amd64 go build -o stream-windows.exe .
+
+build-mac:
+	GOOS=darwin GOARCH=amd64 go build -o stream-mac .
+
+# Development mode with hot reload (requires air)
+dev:
+	air -c .air.toml
